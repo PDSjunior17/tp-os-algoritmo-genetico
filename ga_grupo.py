@@ -53,18 +53,19 @@ def _violacao(X, soma=True):
 # ----------------------------------------------------------------------------
 def _padroes(nvar):
     return dict(
-        npop=int(np.clip(20 * nvar, 40, 200)),  # tamanho da populacao
+        npop=int(np.interp(nvar, [2, 5, 10], [60, 250, 400])) if nvar <= 10 else 40 * nvar,  # populacao
         pc=0.9,        # prob. de cruzamento
         pm=None,       # prob. de mutacao por gene (None -> 1/nvar)
         alpha=0.3,     # extensao do BLX-alpha
         b=3.0,         # forma da mutacao nao uniforme
-        sp=1.8,        # pressao do ranking linear, em (1, 2)
+        sp=1.99,       # pressao do ranking linear, em (1, 2)
         n_elite=2,     # elitismo
         eps0=2.5,      # eps inicial por gene (v=2 em x=0); x nvar se agreg='soma'
         agreg='soma',  # viabilidade epsilon sobre a 'soma' ou o 'max' das violacoes por gene
-        tp=0.4,        # fracao das geracoes com eps constante (= eps0)
+        tp=0.6,        # fracao das geracoes com eps constante (= eps0)
         cp=1.0,        # expoente do decaimento de epsilon
-        tc=0.9,        # fracao das geracoes em que epsilon chega ao minimo
+        tc=0.85,       # fracao das geracoes em que epsilon chega ao minimo
+        polir=True,    # refino final por Newton nas igualdades (usa 1 avaliacao)
         eps_min=EPS_H,  # violacao maxima por gene considerada viavel no final
     )
 
@@ -88,6 +89,20 @@ def _refletir(C):
     return LB + y
 
 
+def _passo_newton(x):
+    """Um passo de Newton em cada h_i(x_i) = cos(2 pi x_i) + 0,5 (vetorizado)."""
+    d = -_2PI * np.sin(_2PI * x)                     # h'(x)
+    d = np.where(np.abs(d) < 1e-9, 1e-9, d)
+    return x - (np.cos(_2PI * x) + 0.5) / d
+
+
+def _polir(x):
+    """Refino do melhor individuo: 5 passos de Newton em h_i = 0 (convergencia
+    quadratica quando x ja esta perto da raiz)."""
+    return _refletir(_passo_newton(_passo_newton(_passo_newton(
+        _passo_newton(_passo_newton(x))))))
+
+
 def _eps(t, T, eps0, p):
     """Nivel epsilon na geracao t: patamar eps0 ate tp*T, depois decai
     polinomialmente ate eps_min em tc*T."""
@@ -106,8 +121,9 @@ def ga(ncal: int, nvar: int, seed: int | None = None,
     x    : (nvar,) melhor individuo encontrado
     f    : float   f(x)
     g, h : (nvar,) restricoes em x
-    hist : dict com, por geracao, 'melhor_f', 'media_f', 'viol' (violacao do
-           melhor), 'frac_fact' (fracao estritamente viavel), 'ncal' (avaliacoes
+    hist : dict com, por geracao, 'melhor_f' (f do lider da populacao sob o epsilon
+           vigente; no fim coincide com o retornado, salvo o refino final), 'media_f', 'viol' (violacao do
+           lider), 'frac_fact' (fracao estritamente viavel), 'ncal' (avaliacoes
            ate a geracao), 'pop' (array (ngeracoes, npop, nvar)) e o total
            'ncal_usadas'.
 
@@ -124,10 +140,11 @@ def ga(ncal: int, nvar: int, seed: int | None = None,
     sp = min(float(p["sp"]), 1.99)
 
     rng = np.random.default_rng(seed)
-    npop = int(max(1, min(p["npop"], ncal)))
+    orc = ncal - 1 if (p["polir"] and ncal >= 3) else ncal   # reserva p/ o refino final
+    npop = int(max(1, min(p["npop"], orc)))
     ne = int(min(p["n_elite"], npop - 1)) if npop > 1 else 0
     n_filhos_pad = npop - ne
-    T = max(1, int(np.ceil((ncal - npop) / max(n_filhos_pad, 1))))  # geracoes previstas
+    T = max(1, int(np.ceil((orc - npop) / max(n_filhos_pad, 1))))  # geracoes previstas
     eps_min = p["eps_min"]
 
     # --- populacao inicial -------------------------------------------------
@@ -148,16 +165,17 @@ def ga(ncal: int, nvar: int, seed: int | None = None,
     def registrar():
         if hist is None:
             return
-        hist["melhor_f"].append(best_f)
+        lider = _ordem(f, v, vm, _eps(t, T, eps0, p))[0]  # melhor sob o epsilon vigente
+        hist["melhor_f"].append(f[lider])
         hist["media_f"].append(float(f.mean()))
-        hist["viol"].append(best_v)
+        hist["viol"].append(v[lider])
         hist["frac_fact"].append(float(np.mean(vm <= eps_min)))
         hist["ncal"].append(usadas)
         hist["pop"].append(X.copy())
 
     t = 0
     registrar()
-    while usadas < ncal:                      # unico laco: geracoes
+    while usadas < orc:                      # unico laco: geracoes
         eps = _eps(t, T, eps0, p)
         ordem = _ordem(f, v, vm, eps)
         rank = np.empty(npop, dtype=int)
@@ -165,7 +183,7 @@ def ga(ncal: int, nvar: int, seed: int | None = None,
         # escalonamento: ranking linear, s em [2-sp, sp]
         s = (2.0 - sp) + 2.0 * (sp - 1.0) * (npop - 1 - rank) / max(npop - 1, 1)
 
-        m = int(min(n_filhos_pad, ncal - usadas))
+        m = int(min(n_filhos_pad, orc - usadas))
 
         # --- selecao: torneio binario estocastico (2m torneios) -------------
         cand = rng.integers(0, npop, size=(2, m, 2))
@@ -217,7 +235,14 @@ def ga(ncal: int, nvar: int, seed: int | None = None,
             X, f, v, vm = XU[sel], fU[sel], vU[sel], vmU[sel]
         registrar()
 
-    x = best_x
+    x, fx = best_x, best_f
+    if orc < ncal:                                  # refino final (1 avaliacao)
+        xp = _polir(x)[None, :]
+        fp = objetivo(xp)
+        usadas += 1
+        if _violacao(xp)[0][0] <= best_v:           # so aceita se nao piorar a violacao
+            x, fx = xp[0], fp[0]
+    best_f = fx
     g = restr_g(x)[0]
     h = restr_h(x)[0]
     if not historico:

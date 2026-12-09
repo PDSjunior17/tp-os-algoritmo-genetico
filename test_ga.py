@@ -106,9 +106,10 @@ def test_elitismo_melhor_nao_piora():
     *_, hist = ga(20000, 2, seed=7, historico=True)
     mf, fr = hist["melhor_f"], hist["viol"]
     viavel = fr <= 1e-4
-    assert viavel[-1]
-    f_viavel = mf[viavel]
-    assert np.all(np.diff(f_viavel) <= 1e-12)
+    assert viavel[-1]                            # termina estritamente viavel
+    i0 = int(np.argmax(viavel))                  # primeiro lider estritamente viavel
+    assert viavel[i0:].all()                     # nunca volta a ser inviavel
+    assert np.all(np.diff(mf[i0:]) <= 1e-12)     # elitismo: o lider nao piora
 
 
 # ---- vetorizacao -----------------------------------------------------------
