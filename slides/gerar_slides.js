@@ -24,7 +24,7 @@ const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = "Trabalho 2 - Algoritmo Genetico (Rastrigin com restricoes)";
-pres.author = "Paulo, Talita e Charles";
+pres.author = "Paulo Dimas e Charles Meira";
 const C = pres.SchemeColor;
 
 pres.defineSlideMaster({
@@ -63,7 +63,7 @@ function circulo(slide, n, x, y, cor) {
   s.addText("Codificação real, vetorizado em NumPy", {
     x: 0.7, y: 3.0, w: 8.6, h: 0.5, fontSize: 20, color: C.accent6, margin: 0, isTextBox: true,
   });
-  s.addText("Trabalho 2  ·  Paulo, Talita e Charles", {
+  s.addText("Trabalho 2  ·  Paulo Dimas e Charles Meira", {
     x: 0.7, y: 4.5, w: 8.6, h: 0.4, fontSize: 16, color: C.background2, margin: 0, isTextBox: true,
   });
   s.addNotes("Abertura (0:00-0:30). Troque [NOME] pelo seu nome. Texto completo no roteiro, passo 1.");
@@ -170,7 +170,7 @@ function circulo(slide, n, x, y, cor) {
   });
   s.addShape(pres.ShapeType.roundRect, { x: 0.5, y: 1.65, w: 9, h: 2.3, rectRadius: 0.08, fill: { color: C.text1 }, line: { color: C.accent6, width: 1 } });
   s.addText([
-    { text: "$ python -c \"from ga_grupo import ga; x,f,g,h=ga(20000,2,seed=0);", options: { breakLine: true } },
+    { text: "> py -c \"from ga_grupo import ga; x,f,g,h=ga(20000,2,seed=0);", options: { breakLine: true } },
     { text: "  print('x =',x.round(4)); print('f =',round(f,3)); print('max|h| =',abs(h).max())\"", options: { breakLine: true } },
     { text: " ", options: { breakLine: true, fontSize: 8 } },
     { text: "x = [-0.3333 -0.3333]", options: { color: "7FD6A5", breakLine: true } },
