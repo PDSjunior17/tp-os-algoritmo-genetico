@@ -158,32 +158,10 @@ function circulo(slide, n, x, y, cor) {
   s.addText("No fim: 5 passos de Newton em h = 0 no melhor indivíduo (1 avaliação reservada)", {
     x: 0.5, y: 4.85, w: 9, h: 0.35, fontSize: 13, italic: true, color: C.text2, margin: 0, isTextBox: true,
   });
-  s.addNotes("Passo 4 do roteiro (2:15-3:15). ε final = 1e-4; ε fica constante em 60% das geracoes e cai ate 85%.");
+  s.addNotes("Passo 4 do roteiro (2:15-3:15). ε final = 1e-4; ε fica constante em 60% das geracoes e cai ate 85%. Depois: passo 5, Alt+Tab para o terminal e rode o codigo.");
 }
 
-// ---------- 5. Demonstracao ----------
-{
-  const s = pres.addSlide({ masterName: "ESCURO" });
-  titulo(s, "Demonstração ao vivo", C.background1);
-  s.addText("Mude para o terminal e rode o comando abaixo", {
-    x: 0.5, y: 1.05, w: 9, h: 0.4, fontSize: 18, color: C.accent2, bold: true, margin: 0, isTextBox: true,
-  });
-  s.addShape(pres.ShapeType.roundRect, { x: 0.5, y: 1.65, w: 9, h: 2.3, rectRadius: 0.08, fill: { color: C.text1 }, line: { color: C.accent6, width: 1 } });
-  s.addText([
-    { text: "> py -c \"from ga_grupo import ga; x,f,g,h=ga(20000,2,seed=0);", options: { breakLine: true } },
-    { text: "  print('x =',x.round(4)); print('f =',round(f,3)); print('max|h| =',abs(h).max())\"", options: { breakLine: true } },
-    { text: " ", options: { breakLine: true, fontSize: 8 } },
-    { text: "x = [-0.3333 -0.3333]", options: { color: "7FD6A5", breakLine: true } },
-    { text: "f = 30.222", options: { color: "7FD6A5", breakLine: true } },
-    { text: "max|h| = 1.72e-15", options: { color: "7FD6A5" } },
-  ], { x: 0.8, y: 1.85, w: 8.4, h: 2.5, fontSize: 14, fontFace: "Courier New", color: C.background1, margin: 0, valign: "top", isTextBox: true, objectName: "Terminal" });
-  s.addText("Saída esperada em verde (≈ 2 s). Se o terminal falhar, leia esta tela.  ·  21 testes pytest passam.", {
-    x: 0.5, y: 4.2, w: 9, h: 0.4, fontSize: 13, color: C.background2, margin: 0, isTextBox: true,
-  });
-  s.addNotes("Passo 5 do roteiro (3:15-3:50). ACAO: alterne para o terminal (ja aberto na pasta do projeto, com o .venv ativo), cole o comando, aperte Enter, espere ~2 s, mostre a saida e volte aos slides.");
-}
-
-// ---------- 6. Resultados (tabela) ----------
+// ---------- 5. Resultados (tabela) ----------
 {
   const s = pres.addSlide({ masterName: "CLARO" });
   titulo(s, "Resultados: 30 execuções por nvar");
@@ -209,7 +187,7 @@ function circulo(slide, n, x, y, cor) {
   s.addNotes("Passo 6 do roteiro (3:50-5:00), primeira parte: leia a tabela e os 3 destaques.");
 }
 
-// ---------- 7. G1 ----------
+// ---------- 6. G1 ----------
 {
   const s = pres.addSlide({ masterName: "CLARO" });
   titulo(s, "G1: o líder inviável sobe até o ótimo");
@@ -220,7 +198,7 @@ function circulo(slide, n, x, y, cor) {
   s.addNotes("Passo 6 do roteiro, segunda parte: comente o G1.");
 }
 
-// ---------- 8. G2 + G3 ----------
+// ---------- 7. G2 + G3 ----------
 {
   const s = pres.addSlide({ masterName: "CLARO" });
   titulo(s, "G2 e G3: queda e dispersão com nvar");
@@ -232,7 +210,7 @@ function circulo(slide, n, x, y, cor) {
   s.addNotes("Passo 6 do roteiro, terceira parte: comente G2 e G3 e passe ao slide final.");
 }
 
-// ---------- 9. Conclusao ----------
+// ---------- 8. Conclusao ----------
 {
   const s = pres.addSlide({ masterName: "ESCURO" });
   titulo(s, "Por que o resultado muda com nvar", C.background1);
